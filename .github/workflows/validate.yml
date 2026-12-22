@@ -32,6 +32,6 @@ jobs:
           python-version: "3.14"
       - name: Install Home Assistant and the integration dependencies
         run: |
-          python -m pip install "homeassistant==2026.12.3" "tuya-device-handlers==2026.12.2" "tuya-device-sharing-sdk==0.2.15" "tinytuya==1.22.0" Pillow
+          python -m pip install "homeassistant==2026.12.3" "tuya-device-handlers==2026.12.2" "tuya-device-sharing-sdk==0.2.15" "tinytuya==1.22.0" "tuya-vacuum==0.1.10" Pillow
       - run: python -m unittest discover -s tests
       - run: node --check custom_components/nova_l6_live/controls.js
