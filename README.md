@@ -2,9 +2,9 @@
 
 An independent Home Assistant custom integration for a compatible **Laresar L6 Pro**. It reads local status, draws the reported route and provides optional LAN controls. It relies on Home Assistant's official Tuya integration for discovery and authorized device access.
 
-**1.0.1rc2 · Pre-release** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
+**1.0.1rc3 · Pre-release** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
 
-[Download v1.0.1rc2](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/tag/v1.0.1rc2) · [MIT license](LICENSE) · [Report an issue](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues)
+[Download v1.0.1rc3](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/tag/v1.0.1rc3) · [MIT license](LICENSE) · [Report an issue](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues)
 
 **Before updating** back up your configuration. Keep any private map reference outside the integration folder. If your only copy is `bundled_reference.json`, save it as `/config/nova_l6_reference.json` before replacing the folder. Preserve any existing external reference.
 
@@ -15,9 +15,13 @@ An independent Home Assistant custom integration for a compatible **Laresar L6 P
 - LAN features require a compatible local strategy, a valid local key available through Tuya, protocol 3.3 and a private IPv4 address reachable from Home Assistant. The integration uses TinyTuya 1.22.0.
 - Tuya events alone provide limited status. LAN control and route capture require the LAN option. The integration depends on Tuya runtime interfaces that can change with Home Assistant updates.
 
+## HACS installation
+
+[Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=hendrikesch-svg&repository=home-assistant-laresar-l6-pro&category=integration) or open **HACS → ⋮ → Custom repositories**. Add `https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro` as **Integration**. Search for **NOVA L6 Pro Live** and choose **Download**. Enable **Show beta versions** if needed and select `v1.0.1rc3`. Restart Home Assistant and follow steps 2–5 below for a new setup. Existing users should back up their private map before switching to HACS and keep their current config entry.
+
 ## Manual installation
 
-Download and extract `nova_l6_live-1.0.1rc2.zip` from the release. You can also use GitHub’s source archive. Both include the same component folder. If you already use this integration, follow the [update instructions](#updating-to-101rc2) instead of adding it again.
+Download and extract `nova_l6_live-1.0.1rc3.zip` from the release. You can also use GitHub’s source archive. Both include the same component folder. If you already use this integration, follow the [update instructions](#updating-to-101rc3) instead of adding it again.
 
 1. Back up Home Assistant. Copy the complete `custom_components/nova_l6_live` folder into the Home Assistant configuration directory under `custom_components`. Check that `manifest.json` is directly inside `nova_l6_live`.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **NOVA L6 Pro Live**.
@@ -241,7 +245,7 @@ Route images can reveal room layouts. Access them through Home Assistant and pro
 
 If setup cannot find a device, check that the official Tuya integration has loaded exactly one compatible vacuum. If only cloud status is available, check the IP address, LAN reachability, profile and local credentials. Avoid competing local Tuya adapters. TinyTuya debug logging blocks LAN access. If the device address changes, restore its confirmed address or back up settings and set up this entry again.
 
-## Updating to 1.0.1rc2
+## Updating to 1.0.1rc3
 
 Replace the entire component folder and restart Home Assistant. Reload the browser with Ctrl+F5 and check both version labels in the dialog. Preserve any private reference in the configuration directory. Version 0.91.1 removes the separate sidebar panel and clears its device link. The standard Home Assistant device page remains available. Keep the existing config entry. The vacuum retains its unique ID. Custom entity names take precedence. A one-time cleanup disables unnamed legacy raw sensors, duplicate setting sensors and the old volume selector. Their registry records are retained. Re-enable any needed by automations in **Settings → Devices & services → Entities**. New duration sensors use separate IDs to keep historical units consistent.
 

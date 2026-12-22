@@ -2,8 +2,8 @@
 from pathlib import Path
 import logging
 
-URL = "/nova_l6_live/controls-1.0.1rc2.js"
-REGISTERED = "nova_l6_live_ui_v101rc2"
+URL = "/nova_l6_live/controls-1.0.1rc3.js"
+REGISTERED = "nova_l6_live_ui_v101rc3"
 
 
 async def async_register(hass):

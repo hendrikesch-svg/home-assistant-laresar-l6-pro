@@ -1,19 +1,23 @@
 {
   "domain": "nova_l6_live",
   "name": "NOVA L6 Pro Live",
-  "version": "1.0.1rc2",
-  "config_flow": true,
   "after_dependencies": [
-    "tuya",
-    "frontend"
+    "frontend",
+    "http",
+    "tuya"
   ],
-  "requirements": [
-    "tinytuya==1.22.0"
+  "categories": [
+    "appliances_cleaning.cleaning"
   ],
-  "iot_class": "local_polling",
-  "documentation": "https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro#readme",
   "codeowners": [
     "@hendrikesch-svg"
   ],
-  "issue_tracker": "https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues"
+  "config_flow": true,
+  "documentation": "https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro#readme",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues",
+  "requirements": [
+    "tinytuya==1.22.0"
+  ],
+  "version": "1.0.1rc3"
 }

@@ -83,7 +83,7 @@ class Vacuum(Base, StateVacuumEntity):
         return {
             "wartungsabruf": next((row.get("ergebnis") for row in reversed(log)
                                       if row.get("aktion") == "Verbrauch abfragen"), None),
-            "fernsteuerung_version": "1.0.1rc2",
+            "fernsteuerung_version": "1.0.1rc3",
             "letzte_fernsteuerung": dict(self.coordinator.control.drive.last_command),
             "fleckenreinigung": data.get("state_code") == "curpointing" if data.get("state_code") else None,
             "fahrprofil": "Stopp unsicher"
