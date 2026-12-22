@@ -4,6 +4,10 @@ An independent Home Assistant custom integration for a compatible **Laresar L6 P
 
 **1.0.1rc2 · Pre-release** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
 
+[Download v1.0.1rc2](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/tag/v1.0.1rc2) · [MIT license](LICENSE) · [Report an issue](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues)
+
+**Before updating** back up your configuration. Keep any private map reference outside the integration folder. If your only copy is `bundled_reference.json`, save it as `/config/nova_l6_reference.json` before replacing the folder. Preserve any existing external reference.
+
 ## Compatibility
 
 - Home Assistant Core with the official [Tuya integration](https://www.home-assistant.io/integrations/tuya/) configured. Tested in a simulated Core 2026.12.3 environment. Other versions may differ.
@@ -12,6 +16,8 @@ An independent Home Assistant custom integration for a compatible **Laresar L6 P
 - Tuya events alone provide limited status. LAN control and route capture require the LAN option. The integration depends on Tuya runtime interfaces that can change with Home Assistant updates.
 
 ## Manual installation
+
+Download and extract `nova_l6_live-1.0.1rc2.zip` from the release. You can also use GitHub’s source archive. Both include the same component folder. If you already use this integration, follow the [update instructions](#updating-to-101rc2) instead of adding it again.
 
 1. Back up Home Assistant. Copy the complete `custom_components/nova_l6_live` folder into the Home Assistant configuration directory under `custom_components`. Check that `manifest.json` is directly inside `nova_l6_live`.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **NOVA L6 Pro Live**.
@@ -270,3 +276,12 @@ The community archive includes synthetic tests. From the repository root in an e
 ## Interpreting zone edits
 
 The private read action retains one nonempty room list and one parsed zone edit until replaced or reloaded. These records can contain names and coordinates. They never authorize a room command or supply an overlay. A subsequent empty edit replaces the earlier edit. A reported four-point polygon gets a shape hint based on the longest side and perpendicular span. A ratio of 12 or more is marked `narrow_polygon` for investigation. Only an explicit boolean `isWall` is carried over as `is_wall`. A true flag identifies a reported virtual wall. The shape hint alone is inconclusive. Room labels encoded as plus-separated base-36 code points are decoded for display. Diagnostic event summaries contain shape information without vertices.
+
+
+## Reporting issues
+
+Include your Home Assistant version, UI and module versions, firmware version and a short description of the unexpected behavior. Remove personal identifiers, map data, keys, signed URLs and credentials. Avoid posting complete diagnostic exports.
+
+## License
+
+This project is distributed under the [MIT License](LICENSE). Third-party dependencies retain their respective licenses.

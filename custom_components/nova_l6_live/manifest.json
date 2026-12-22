@@ -1,1 +1,19 @@
-{"domain":"nova_l6_live","name":"NOVA L6 Pro Live","version":"1.0.1rc2","config_flow":true,"after_dependencies":["tuya","frontend"],"requirements":["tinytuya==1.22.0"],"iot_class":"local_polling","documentation":"https://www.home-assistant.io/integrations/tuya/","codeowners":[]}
+{
+  "domain": "nova_l6_live",
+  "name": "NOVA L6 Pro Live",
+  "version": "1.0.1rc2",
+  "config_flow": true,
+  "after_dependencies": [
+    "tuya",
+    "frontend"
+  ],
+  "requirements": [
+    "tinytuya==1.22.0"
+  ],
+  "iot_class": "local_polling",
+  "documentation": "https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro#readme",
+  "codeowners": [
+    "@hendrikesch-svg"
+  ],
+  "issue_tracker": "https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues"
+}
