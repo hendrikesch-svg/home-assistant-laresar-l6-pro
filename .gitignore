@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env*
+*.zip
+.storage/
+*.log
+secrets.yaml
+configuration.yaml
+**/bundled_reference.json
+**/nova_l6_reference.json
+**/nova_l6_live-*.json
+*.xlsx
