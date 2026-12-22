@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect L6 Pro",
+        "description": "Tuya reports the device address {ip}. Verify the address in your router. LAN enables local monitoring. Controls require separate permission after setup. Leave LAN off to use Tuya events only.",
+        "data": {
+          "lan": "Address verified – read local status"
+        }
+      },
+      "reconfigure": {
+        "title": "Tuya maps (experimental)",
+        "description": "Only for refresh_map and archive selection. Each request uses project quota. Local route display needs no developer project. HA stores credentials. Disable and save to remove them.",
+        "data": {
+          "enabled": "Allow manual map downloads",
+          "region": "Tuya data center",
+          "client_id": "Access ID / Client ID",
+          "client_secret": "Access Secret / Client Secret"
+        }
+      }
+    },
+    "abort": {
+      "missing": "Exactly one matching L6 Pro must be loaded in Tuya.",
+      "no_host": "No device address. Refresh Tuya or disable LAN.",
+      "single_instance_allowed": "Already configured.",
+      "reconfigure_successful": "Settings saved."
+    },
+    "error": {
+      "credentials": "Enter both project credentials."
+    }
+  },
+  "services": {
+    "read_robot_data": {
+      "name": "Read robot data",
+      "description": "Return cached area, clock, device and fault reports. Responses can contain private room names and times."
+    },
+    "clean_room": {
+      "name": "Vacuum one room (experimental)",
+      "description": "Starts immediately from the dock. Check the active map in Smart Life and read robot data first.",
+      "fields": {
+        "map_ref": {
+          "name": "Map reference from room_test"
+        },
+        "room_id": {
+          "name": "Room ID"
+        },
+        "confirm": {
+          "name": "Map checked, start now"
+        }
+      }
+    },
+    "mark_part_serviced": {
+      "name": "Record local part service",
+      "description": "Replace the local baseline for one part with the current total cleaning time. Device counters are unchanged.",
+      "fields": {
+        "part": {
+          "name": "Part"
+        },
+        "remaining_hours": {
+          "name": "Remaining hours from the app (optional)"
+        }
+      }
+    },
+    "start_from_dock": {
+      "name": "Start cleaning from dock",
+      "description": "Start immediately while charging with quiet hours switched off. One attempt per local day. Disable Smart Life cleaning timers first."
+    },
+    "refresh_map": {
+      "name": "Fetch Tuya maps once",
+      "description": "Refresh the cloud view and archive list once. Uses developer quota. Leaves the local reference unchanged."
+    }
+  }
+}

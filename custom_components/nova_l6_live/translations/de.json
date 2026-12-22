@@ -1,0 +1,73 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "L6 Pro verbinden",
+        "description": "Geräteadresse laut Tuya {ip}. Bitte die Adresse im Router prüfen. LAN ermöglicht lokale Statusabfragen und optional die später separat freizugebende Steuerung. Ohne LAN werden nur Tuya-Meldungen angezeigt.",
+        "data": {
+          "lan": "Adresse geprüft – lokalen Status lesen"
+        }
+      },
+      "reconfigure": {
+        "title": "Tuya-Karten (experimentell)",
+        "description": "Nur für die Aktion refresh_map und die Archivauswahl. Jeder Abruf verbraucht Projektkontingent. Die lokale Fahrspur benötigt kein Entwicklerprojekt. HA speichert die Zugangsdaten. Zum Löschen ausschalten und speichern.",
+        "data": {
+          "enabled": "Manuellen Kartenabruf erlauben",
+          "region": "Tuya-Rechenzentrum",
+          "client_id": "Access ID / Client ID",
+          "client_secret": "Access Secret / Client Secret"
+        }
+      }
+    },
+    "abort": {
+      "missing": "Genau ein passender L6 Pro muss in der offiziellen Tuya-Integration geladen sein.",
+      "no_host": "Geräteadresse fehlt. Tuya-Daten aktualisieren oder ohne LAN einrichten.",
+      "single_instance_allowed": "L6 Pro Live ist bereits eingerichtet.",
+      "reconfigure_successful": "Einstellungen gespeichert."
+    },
+    "error": {
+      "credentials": "Beide Projektzugangsdaten eingeben."
+    }
+  },
+  "services": {
+    "read_robot_data": {
+      "name": "Roboterdaten auslesen",
+      "description": "Liest empfangene Bereiche, Zeitfelder, Geräteinformationen und Fehler aus dem Zwischenspeicher. Kann private Raumnamen und Uhrzeiten enthalten."
+    },
+    "clean_room": {
+      "name": "Einzelraum saugen (Test)",
+      "description": "Startet sofort an der Station. Zuerst aktive Karte in Smart Life prüfen und Roboterdaten auslesen.",
+      "fields": {
+        "map_ref": {
+          "name": "Kartenreferenz aus room_test"
+        },
+        "room_id": {
+          "name": "Raum-ID"
+        },
+        "confirm": {
+          "name": "Karte geprüft, jetzt starten"
+        }
+      }
+    },
+    "mark_part_serviced": {
+      "name": "Teilewartung lokal vermerken",
+      "description": "Setzt den lokalen Bezugswert für das gewählte Teil auf den aktuellen Gesamtzähler. Ändert keine Gerätewerte.",
+      "fields": {
+        "part": {
+          "name": "Teil"
+        },
+        "remaining_hours": {
+          "name": "Reststunden aus der App (optional)"
+        }
+      }
+    },
+    "start_from_dock": {
+      "name": "Gesamtreinigung ab Station starten",
+      "description": "Startet sofort bei Ladestatus und ausgeschalteten Ruhezeiten. Ein Versuch pro Kalendertag. Nur ohne Smart-Life-Reinigungstimer verwenden."
+    },
+    "refresh_map": {
+      "name": "Tuya-Karten einmal abrufen",
+      "description": "Aktualisiert die Cloud-Ansicht und die Dateiliste einmalig. Verbraucht Projektkontingent. Die lokale Referenz bleibt unverändert."
+    }
+  }
+}

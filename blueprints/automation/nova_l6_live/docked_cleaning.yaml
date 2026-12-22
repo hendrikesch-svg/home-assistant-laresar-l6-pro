@@ -1,0 +1,39 @@
+blueprint:
+  name: L6 Pro · Scheduled cleaning from the dock
+  description: >-
+    Optional local whole-floor start. Use only with Smart Life cleaning timers
+    disabled. A reported cleaning timer, an enabled quiet-hours switch or a
+    missing dock status blocks the request. Uses the current suction setting.
+  domain: automation
+  input:
+    start_at:
+      name: Local start time
+      selector:
+        time: {}
+    days:
+      name: Weekdays
+      selector:
+        select:
+          multiple: true
+          options:
+            - {label: Monday, value: mon}
+            - {label: Tuesday, value: tue}
+            - {label: Wednesday, value: wed}
+            - {label: Thursday, value: thu}
+            - {label: Friday, value: fri}
+            - {label: Saturday, value: sat}
+            - {label: Sunday, value: sun}
+triggers:
+  - trigger: time
+    at: !input start_at
+conditions:
+  - condition: time
+    weekday: !input days
+  - condition: template
+    value_template: >-
+      {{ this.attributes.last_triggered is not defined or
+         this.attributes.last_triggered is none or
+         as_local(this.attributes.last_triggered).date() != now().date() }}
+actions:
+  - action: nova_l6_live.start_from_dock
+mode: single

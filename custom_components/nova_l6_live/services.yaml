@@ -1,0 +1,56 @@
+refresh_map:
+  fields: {}
+read_robot_data:
+  fields: {}
+clean_room:
+  fields:
+    map_ref:
+      required: true
+      selector:
+        text: {}
+    room_id:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 2147483647
+          mode: box
+    confirm:
+      required: true
+      default: false
+      selector:
+        boolean: {}
+mark_part_serviced:
+  fields:
+    part:
+      required: true
+      selector:
+        select:
+          options:
+            - filter
+            - side_brush
+            - main_brush
+    remaining_hours:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 300
+          step: 0.01
+          mode: box
+start_from_dock:
+  fields: {}
+
+drive_hold:
+  name: Manuelle Fahrt
+  description: Interne Haltesteuerung des L6-Dialogs. Ohne laufende Erneuerung endet die Fahrt.
+  fields:
+    token:
+      required: true
+      selector:
+        text: {}
+    action:
+      required: true
+      selector:
+        select:
+          options: [forward, backward, left, right, renew, release]
