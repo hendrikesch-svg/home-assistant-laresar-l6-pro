@@ -110,15 +110,29 @@ Activity on a device timer can go unreported. Avoid overlapping scheduling syste
 
 ## Cleaning modes and remote driving
 
+### Movement commands tested on hardware
+
+The maintainer tested all three commands on a **Laresar L6 Pro running firmware 2990** and reported reliable operation on that unit.
+
+| Command | Observed result |
+| --- | --- |
+| Single-room cleaning (`nova_l6_live.clean_room`) | The robot cleaned the selected room. |
+| Spot cleaning (`vacuum.clean_spot`, DP 104) | The robot started spot cleaning at its current position. |
+| Manual driving (hold a direction, DP 111) | The robot continued moving in the selected direction while the control was held. |
+
+These observations apply to the tested unit and firmware. They do not establish stopping times or behavior during a network failure. Keep the robot in sight and the physical stop within reach when driving.
+
+### Cleaning modes
+
 **Intensivreinigung (Y-Modus)** is a native switch under Controls. App toggles confirmed the boolean on LAN DP 139. Writes were tested with a simulated device only. Deep cleaning uses DP 142 independently. Upgrades keep the previous sensor hidden for automation compatibility. **Betriebszustand** shows Fernsteuerung for remote driving and Punktreinigung for spot cleaning. During remote driving the standard HA vacuum activity is unknown. Use the operating sensor or the vacuum attributes fernsteuerung and betriebszustand. The return-to-base command remains available during manual driving.
 
-**Fleckenreinigung** requests `vacuum.clean_spot` at the current position via DP 104. It leaves the Y and deep cleaning switches unchanged. Hardware confirmation is pending. Starting from pause may end the previous job.
+**Fleckenreinigung** requests `vacuum.clean_spot` at the current position via DP 104. It leaves the Y and deep cleaning switches unchanged. Starting from pause may end the previous job.
 
 ### Manual driving
 
 The direction pad calls native buttons for short impulses. The device page also supports holding a direction with a pointer as an HA administrator. The product profile uses DP 111 (remote_ctrl). Local control and continuous LAN reception must be enabled. Only use when idle, charging or in remote mode. Return to the station separately.
 
-Use only under direct supervision on clear, level ground away from stairs. Keep the physical stop accessible. A tap requests one movement followed by a stop after roughly 220 ms. Stop interrupts the wait. Network latency or disconnection can delay or prevent delivery. A successful send cannot prove physical stopping. While held, the UI renews a short session every 140 ms. The backend repeats movement only on fresh renewals and attempts a stop on release, after 550 ms without a renewal or at the 6 s limit. The internal drive_hold service requires administrator access. Do not schedule it. The device may independently stop earlier. The physical response to held commands still needs verification. If a stop fails, intervene at the robot immediately. Further movement via the buttons is inhibited within this session until a separate stop send succeeds. Never rely on app zones or a network stop for safety.
+Use only under direct supervision on clear, level ground away from stairs. Keep the physical stop accessible. A tap requests one movement followed by a stop after roughly 220 ms. Stop interrupts the wait. Network latency or disconnection can delay or prevent delivery. A successful send cannot prove physical stopping. While held, the UI renews a short session every 140 ms. The backend repeats movement only on fresh renewals and attempts a stop on release, after 550 ms without a renewal or at the 6 s limit. The internal drive_hold service requires administrator access. Do not schedule it. The device may independently stop earlier. If a stop fails, intervene at the robot immediately. Further movement via the buttons is inhibited within this session until a separate stop send succeeds. Never rely on app zones or a network stop for safety.
 
 The passive LAN receiver skips a second blocking read after an empty acknowledgement. Diagnostics also list up to twelve explicitly reported dust_collection updates from the official Tuya integration under tuya_absaugsignal_utc. Timestamps indicate when HA received the report. These signals do not verify physical emptying or acknowledge LAN commands. No extra cloud requests are made.
 
@@ -179,7 +193,7 @@ When a type 21004 report contains a valid autoAreaValue list, diagnostics retain
 
 ## Experimental single-room vacuuming
 
-This action can start movement immediately. Its outgoing LAN format is inferred from a device report. It has been tested with a simulated transport only. Supervise the first trial and use the physical pause button if the robot starts the wrong task. Keep the vendor app responsible for selecting and editing maps.
+This action can start movement immediately. The command format was derived from a device report and [tested on a physical L6 Pro](#movement-commands-tested-on-hardware). Supervise the first trial and use the physical pause button if the robot starts the wrong task. Keep the vendor app responsible for selecting and editing maps.
 
 1. With the robot charging, verify the correct working map and room in Smart Life. Open map management to prompt a report. A map identifier cannot verify the physical location.
 2. With continuous LAN reception and local control enabled, run the read action below. Match the desired ID in last_room_list to room_test.room_ids. A null room_test means no eligible fresh snapshot is available. The integration requires a positive working map ID, valid room and restriction lists, and a normal sweep-only room. Placeholder map IDs such as -1 cannot be used.
