@@ -1,0 +1,27 @@
+name: Publish stable 1.0.1
+on:
+  push:
+    branches: [publish-stable-101]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ddfa8d189a9c7aff97f96b120de1287b007c7107
+          persist-credentials: false
+      - name: Package, publish and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "ddfa8d189a9c7aff97f96b120de1287b007c7107"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "ddfa8d189a9c7aff97f96b120de1287b007c7107"
+          git archive -o nova_l6_live-1.0.1.zip HEAD
+          unzip -tq nova_l6_live-1.0.1.zip
+          gh release create v1.0.1 nova_l6_live-1.0.1.zip --target ddfa8d189a9c7aff97f96b120de1287b007c7107 --title "NOVA L6 Pro Live 1.0.1" --notes "First stable HACS release for the Laresar L6 Pro. Functionality is unchanged from 1.0.1rc3. Back up your Home Assistant configuration and any private map reference before updating. Keep your existing integration entry and restart Home Assistant after installation."
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '[.tag_name,.draft,.prerelease,.html_url,.assets[0].name]'
+          gh release download v1.0.1 --pattern nova_l6_live-1.0.1.zip --dir verify
+          cmp nova_l6_live-1.0.1.zip verify/nova_l6_live-1.0.1.zip
