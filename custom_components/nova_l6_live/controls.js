@@ -158,11 +158,11 @@ class Controls extends HTMLElement{
   if(this.kind==='control')body=this.hero('clean','Robotersteuerung',status+' · '+battery,'robot')+'<div class="tiles">'+['drive','map','care','gear'].map(k=>tabButton(k)).join('')+'</div>';
   if(this.kind==='sensor')body=this.metrics()+stats([['last_run','Letzte Reinigung'],['schedule_report','Zeitplan'],['clean_count','Reinigungen gesamt'],['total_clean_area','Gesamtfläche'],['hours','Gesamtdauer']]);
   if(this.kind==='config')body=this.hero('gear','Geräteeinstellungen',active?'Lokale Steuerung aktiv':'Lokale Steuerung aus','gear');
-  if(this.kind==='diagnostic')body=line('Oberfläche','1.0.1rc3')+line('HA-Modul',esc(a.fernsteuerung_version||'unbekannt'))+stats([['source','Quelle'],['receiver','LAN'],['coverage','Fahrspurabdeckung']]);
+  if(this.kind==='diagnostic')body=line('Oberfläche','1.0.1')+line('HA-Modul',esc(a.fernsteuerung_version||'unbekannt'))+stats([['source','Quelle'],['receiver','LAN'],['coverage','Fahrspurabdeckung']]);
   const html=`<h2>${esc(this.card.header)}</h2>${body}<button class="raw" data-action="raw" aria-expanded="${this.hasAttribute('raw')}">${this.hasAttribute('raw')?'Einzelentitäten ausblenden  −':'Einzelentitäten anzeigen  +'}</button>`;
   if(this.last!==html){this.article.innerHTML=html;this.last=html}
   if(!this.dlg.open)return;
-  const versions='UI 1.0.1rc3 · HA-Modul '+esc(a.fernsteuerung_version||'unbekannt');
+  const versions='UI 1.0.1 · HA-Modul '+esc(a.fernsteuerung_version||'unbekannt');
   const h=`<div class="head"><div><h2>Robotersteuerung</h2><small>${status} · ${battery}<br>${versions}</small></div><button data-action="close" aria-label="Schließen">${icon('close')}</button></div><nav>${Object.keys(tabs).map(k=>tabButton(k,this.tab)).join('')}</nav>`;
   if(h!==this.head){this.dlg.querySelector('header').innerHTML=h;this.head=h}
   const features=a.supported_features||0,run=v.state,can=active&&this.ok('mode_vacuum');

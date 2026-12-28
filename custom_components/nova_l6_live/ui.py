@@ -2,7 +2,7 @@
 from pathlib import Path
 import logging
 
-URL = "/nova_l6_live/controls-1.0.1rc3.js"
+URL = "/nova_l6_live/controls-1.0.1.js"
 REGISTERED = "nova_l6_live_ui_v101rc3"
 
 
