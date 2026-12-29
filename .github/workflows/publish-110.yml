@@ -1,0 +1,31 @@
+name: Publish stable 1.1.0
+on:
+  push:
+    branches: [publish-stable-110]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 3ec3ed5e318ab3806337b79b5d2d2c2a4d227fde
+          persist-credentials: false
+      - name: Verify tested tree and publish archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "3ec3ed5e318ab3806337b79b5d2d2c2a4d227fde"
+          test "$(git rev-parse HEAD:custom_components)" = "0564b78078cbdadd551cd604e7eb58c91f62f9c7"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "3ec3ed5e318ab3806337b79b5d2d2c2a4d227fde"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/52563575302 --jq .conclusion)" = success
+          file=nova_l6_live-1.1.0.zip
+          git archive -o "$file" HEAD
+          unzip -tq "$file"
+          gh release create v1.1.0 "$file" --target 3ec3ed5e318ab3806337b79b5d2d2c2a4d227fde --title "NOVA L6 Pro Live 1.1.0" --notes "Independent LAN setup for the Laresar L6 Pro. Before upgrading, back up your installation and have your device ID, private IPv4 address and local key ready. Keep the existing entry and follow the README upgrade instructions. The Home Assistant Tuya integration is no longer required. Cloud maps remain optional. Home Assistant now installs the map dependency during setup. Room cleaning, spot cleaning and held driving were tested on firmware 2990."
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq '[.tag_name,.draft,.prerelease,.html_url,.assets[0].name]'
+          gh release download v1.1.0 --pattern "$file" --dir verify
+          cmp "$file" "verify/$file"
+          sha256sum "$file"
