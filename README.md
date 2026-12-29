@@ -1,31 +1,33 @@
 # NOVA L6 Pro Live
 
-An independent Home Assistant custom integration for a compatible **Laresar L6 Pro**. It reads local status, draws the reported route and provides optional LAN controls. It relies on Home Assistant's official Tuya integration for discovery and authorized device access.
+An independent Home Assistant custom integration for a compatible **Laresar L6 Pro**. It reads local status, draws the reported route and provides optional LAN controls. Status and controls use a direct LAN connection. The Home Assistant Tuya integration is optional and is never accessed.
 
-**1.0.1 · Stable release** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
+**1.1.0rc1 · LAN test build** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
 
-[Download v1.0.1](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/tag/v1.0.1) · [MIT license](LICENSE) · [Report an issue](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues)
+[Stable release](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/latest) · [MIT license](LICENSE) · [Report an issue](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues)
 
 **Before updating** back up your configuration. Keep any private map reference outside the integration folder. If your only copy is `bundled_reference.json`, save it as `/config/nova_l6_reference.json` before replacing the folder. Preserve any existing external reference.
 
 ## Compatibility
 
-- Home Assistant Core with the official [Tuya integration](https://www.home-assistant.io/integrations/tuya/) configured. Tested in a simulated Core 2026.12.3 environment. Other versions may differ.
-- Exactly one matching, directly connected Tuya vacuum of category `sd` and product profile `kl9xqn4whapfiear`. Devices sold under the same name may expose different profiles.
-- LAN features require a compatible local strategy, a valid local key available through Tuya, protocol 3.3 and a private IPv4 address reachable from Home Assistant. The integration uses TinyTuya 1.22.0.
-- Tuya events alone provide limited status. LAN control and route capture require the LAN option. The integration depends on Tuya runtime interfaces that can change with Home Assistant updates.
+- One directly connected Laresar L6 Pro, category `sd`, product ID `kl9xqn4whapfiear`, Tuya protocol 3.3. Check the ID before setup. Other models can use the same commands for different purposes.
+- Home Assistant must be able to reach the robot at a private IPv4 address. The test target is Core 2026.12.3. Home Assistant installs TinyTuya 1.22.0 and tuya-vacuum 0.1.10 during setup from the manifest.
+- Avoid competing local clients. Cloud maps remain a separate opt-in. The robot's own Internet connection is independent of this integration.
 
-## HACS installation
+## Getting the LAN credentials
 
-[Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=hendrikesch-svg&repository=home-assistant-laresar-l6-pro&category=integration) or open **HACS → ⋮ → Custom repositories**. Add `https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro` as **Integration**. Search for **NOVA L6 Pro Live** and choose **Download**. Select `v1.0.1`. Restart Home Assistant and follow steps 2–5 below for a new setup. Existing users should back up their private map before switching to HACS and keep their current config entry.
+1. Check your router's connected devices for the vacuum's IPv4 address and reserve that address. Keep the existing pairing.
+2. If you already have the device ID and local key, skip the wizard. Otherwise use the [TinyTuya setup wizard](https://github.com/jasonacox/tinytuya#setup-wizard---getting-local-keys) on a trusted computer. Create a Tuya developer project for the app account's data center, enable IoT Core and Authorization, and link your own Smart Life account using the QR code. Check the device ID and product ID in the linked device list.
+3. In a private directory with a Python virtual environment, run `python -m pip install tinytuya==1.22.0`, then `python -m tinytuya wizard -no-poll`. Supply the project's Access ID, Access Secret, region and device ID locally. This initial lookup uses Tuya cloud access. Check project permissions and terms before use.
+4. Match the vacuum in `devices.json`. Use its `id` and 16-character `key`. The project secret and app password are not the local key. Protect the wizard output, configuration, terminal history and backups. Never post these files or keys in a support request. Re-pairing can change the key.
 
-## Manual installation
+## Installing the test build
 
-Download and extract `nova_l6_live-1.0.1.zip` from the release. You can also use GitHub’s source archive. Both include the same component folder. If you already use this integration, follow the [update instructions](#updating-to-101) instead of adding it again.
+Use the source ZIP from this branch. The stable HACS download is a separate build. If you already use this integration, follow [the upgrade instructions](#updating-to-110rc1) and keep the existing entry.
 
 1. Back up Home Assistant. Copy the complete `custom_components/nova_l6_live` folder into the Home Assistant configuration directory under `custom_components`. Check that `manifest.json` is directly inside `nova_l6_live`.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **NOVA L6 Pro Live**.
-3. Check the displayed IP address against the vacuum in your router. Enable LAN only if it matches. Consider a DHCP reservation. The integration does not scan the network or follow a changed address automatically.
+3. Enter the device ID and IPv4 address. Use the password field for the local key. Confirm the product ID. Setup requests status only. It checks the returned ID when present and verifies the expected types for data points 101, 102, 105, 106, 122 and 139. This check alone cannot prove the product ID. The key is stored in the Home Assistant config entry. Protect access to your configuration and backups.
 4. On the device page, enable **LAN-Dauerempfang** for continuous reception. Wait for **LAN-Empfangsart** to show **Dauerempfang aktiv**. With the switch off, LAN mode polls about every 30 seconds.
 5. For a first test, keep the robot in sight and its physical controls accessible. Enable **Lokale Steuerung** only when ready to allow commands from Home Assistant users and automations. Enabling this switch by itself sends no movement command.
 
@@ -86,7 +88,7 @@ data:
 
 Find and empty are regular local controls. Both may be loud. The device can act without sending a matching acknowledgment. Check the physical result before retrying. The vacuum dialog includes the last command under `letzter_befehl`. Review automations targeting existing button IDs before upgrading, since these actions no longer require a separate test switch.
 
-The maintenance button requests DP 115 gettime and requests missing DPs once via updatedps, followed by a status refresh. DP 119 is the side brush (540000), 120 the main brush (1080000) and 121 the filter (540000). Displayed hours assume seconds based on the app showing 150 h for a full filter and side brush. Check source and reception time. Explicit matching Tuya pushes are also displayed. A missing sample stays unknown and a silent request preserves the last valid value in memory. A push never confirms a hardware reset.
+The maintenance button requests DP 115 gettime and requests missing DPs once via updatedps, followed by a status refresh. DP 119 is the side brush (540000), 120 the main brush (1080000) and 121 the filter (540000). Displayed hours assume seconds based on the app showing 150 h for a full filter and side brush. Check source and reception time. A missing sample stays unknown and a silent request preserves the last valid value in memory.
 
 Only after physically replacing a part, with charging reported, select that part in **Wartung · Ersetztes Teil wählen**. Confirm within 45 seconds using **Wartung · Teilezähler zurücksetzen**. This sends a real reset for one hardware counter. Leave the choice empty to cancel. A fresh maximum is required for positive feedback. A timeout does not prove a reset failed. Check Smart Life before any further action. The local service marker remains independent.
 
@@ -134,7 +136,7 @@ The direction pad calls native buttons for short impulses. The device page also 
 
 Use only under direct supervision on clear, level ground away from stairs. Keep the physical stop accessible. A tap requests one movement followed by a stop after roughly 220 ms. Stop interrupts the wait. Network latency or disconnection can delay or prevent delivery. A successful send cannot prove physical stopping. While held, the UI renews a short session every 140 ms. The backend repeats movement only on fresh renewals and attempts a stop on release, after 550 ms without a renewal or at the 6 s limit. The internal drive_hold service requires administrator access. Do not schedule it. The device may independently stop earlier. If a stop fails, intervene at the robot immediately. Further movement via the buttons is inhibited within this session until a separate stop send succeeds. Never rely on app zones or a network stop for safety.
 
-The passive LAN receiver skips a second blocking read after an empty acknowledgement. Diagnostics also list up to twelve explicitly reported dust_collection updates from the official Tuya integration under tuya_absaugsignal_utc. Timestamps indicate when HA received the report. These signals do not verify physical emptying or acknowledge LAN commands. No extra cloud requests are made.
+The passive LAN receiver skips a second blocking read after an empty acknowledgement. Only local reports contribute to status. An acknowledgement alone cannot verify physical emptying.
 
 ## Native device page
 
@@ -162,7 +164,7 @@ Keep the file, route images, saved PNG and backups private. The reference is use
 
 ### Local backup recovery
 
-The native reference and LAN route work without a developer subscription. Keep the official Tuya integration loaded for device identification and local key access. No automatic developer calls occur during setup or use, even after upgrading with saved credentials. Updated room boundaries require an updated reference.
+The native reference and LAN route work without a developer subscription. No automatic developer calls occur during setup or use, even after upgrading with saved credentials. Updated room boundaries require an updated reference.
 
 With Python 3.11+ run `python rebuild_reference.py originals.zip new.json` from the extracted package. Supply a trusted ZIP containing exactly one supported pair of numeric timestamp files ending in -map.txt and -record.txt with the same prefix. The offline tool refuses to overwrite files. It omits the historical path and optional cloud catalog tag. Keep the output private. Install it as nova_l6_reference.json beside configuration.yaml and restart HA.
 
@@ -170,10 +172,10 @@ With Python 3.11+ run `python rebuild_reference.py originals.zip new.json` from 
 
 Cloud maps are off by default. Local path rendering needs no developer project. The cloud reader uses a separate Tuya developer project with the linked vacuum and [Robot Vacuum Open API access](https://developer.tuya.com/en/docs/cloud/sweeping-robot-open-service?id=Kb9pe2qhtjb6f). Verify project access and quotas before enabling. The device's map format and cloud permissions need verification on actual hardware.
 
-1. In Home Assistant, open the integration entry menu and choose **Reconfigure**. Select the project's Central Europe or Western Europe data center. Enter the project's Access ID and Access Secret. Never enter a Smart Life password. These credentials are stored in the HA config entry and may be present in backups.
-2. Enable manual access and save. The admin action `nova_l6_live.refresh_map` requests a new catalog and view once. The first request loads tuya-vacuum 0.1.10. Each explicit fetch may use multiple API calls. The action returns disabled if access is off.
+1. In Home Assistant, open the integration entry menu and choose **Reconfigure → Tuya maps (experimental)**. Select the project's Central Europe or Western Europe data center. Enter the project's Access ID and Access Secret. Never enter a Smart Life password. These credentials are stored in the HA config entry and may be present in backups.
+2. Enable manual access and save. The admin action `nova_l6_live.refresh_map` requests a new catalog and view once. Each explicit fetch may use multiple API calls. The action returns disabled if access is off.
 3. **Karte · Tuya** displays the result. Selecting a record in **Karte · Ansicht** also requests a download. Avoid targeting these actions with automations to keep quota usage at zero. This view never activates a floor on the robot. Edit and activate maps in Smart Life.
-4. To remove the project credentials, turn retrieval off in **Reconfigure** and save. Existing backups may retain earlier credentials. Cloud map images are kept in memory only. Archive timestamps can appear in HA state history.
+4. To remove the project credentials, turn retrieval off in **Reconfigure → Tuya maps (experimental)** and save. Existing backups may retain earlier credentials. Cloud map images are kept in memory only. Archive timestamps can appear in HA state history.
 
 L6 archives are decoded independently of their filename or content type. The reader accepts a bounded gzip/tar containing AreaSetting, segMapFram, Charger and optionally PathAndPos. It also reads type 20004 JSON maps. The 50 mm raster and indexed path share device coordinates. A companion raster is used only after checking the map ID and the alignment of the labelled cells. Unknown formats remain unsupported. The archive is never extracted to disk. Up to nine named rooms are supported.
 
@@ -234,7 +236,7 @@ Use **Developer Tools → Actions** to run `nova_l6_live.read_robot_data` withou
 | last_zone_report | Latest recognized zone list, including nested edits. Coordinates are private. A line is a geometric candidate. Its effect on the robot is unverified. Only a separate full snapshot can authorize a room command. |
 | local_part_usage | Locally marked parts and elapsed cleaning hours, independent of manufacturer estimates. |
 | counter_reports | Raw values of DP 119–121 when available. Side brush, main brush and filter, respectively. Raw unit unspecified. |
-| lan_device_info, tuya_cached_device_info | Reported firmware versions and raw signal value when available. Cached values can be stale. |
+| lan_device_info | Reported firmware versions and raw signal value when available. |
 | fault_changes | Up to 16 recent fault transitions including recovery. Hints for 32768 and 1048576 are provisional. |
 | last_cleaning | Latest stored cleaning summary when available. |
 
@@ -257,13 +259,17 @@ The report cache resets on reload. Last cleaning is stored separately. A missing
 
 Route images can reveal room layouts. Access them through Home Assistant and protect image URLs and backups. The component uses the authorized key in memory and stores the approved LAN address in its config entry. The optional PNG and summary are stored in Home Assistant storage. The diagnostics export includes filtered zone shapes and counts, recent run summaries and filtered map field metadata. It omits candidate IDs, raw paths, coordinates, file URLs, images and device keys. It may still reveal activity times, commands and Home Assistant system metadata. Review and redact exports before sharing.
 
-If setup cannot find a device, check that the official Tuya integration has loaded exactly one compatible vacuum. If only cloud status is available, check the IP address, LAN reachability, profile and local credentials. Avoid competing local Tuya adapters. TinyTuya debug logging blocks LAN access. If the device address changes, restore its confirmed address or back up settings and set up this entry again.
+Check the IP reservation, local key, network reachability and product ID. Disable competing LAN adapters and TinyTuya debug logging. For an address or key change, switch off local control and continuous reception, then choose **Reconfigure → LAN connection**. Keep the same device ID. If the device ID changes, do not transfer the old map or history to another robot.
 
-## Updating to 1.0.1
+## Updating to 1.1.0rc1
 
-Replace the entire component folder and restart Home Assistant. Reload the browser with Ctrl+F5 and check both version labels in the dialog. Preserve any private reference in the configuration directory. Version 0.91.1 removes the separate sidebar panel and clears its device link. The standard Home Assistant device page remains available. Keep the existing config entry. The vacuum retains its unique ID. Custom entity names take precedence. A one-time cleanup disables unnamed legacy raw sensors, duplicate setting sensors and the old volume selector. Their registry records are retained. Re-enable any needed by automations in **Settings → Devices & services → Entities**. New duration sensors use separate IDs to keep historical units consistent.
+1. Back up Home Assistant, the old component and any private reference. Obtain the credentials first. Disable robot automations and local control before updating. Keep the existing entry and any existing Tuya setup for rollback.
+2. Replace the component folder, restart Home Assistant and complete the reauthentication prompt in Repairs. If needed, use **Reconfigure** on the existing entry. Earlier versions stored no local key in this entry. Enter the credentials for the same robot. Existing entries without a saved target cannot automatically identify a replacement.
+3. Entry ID, robot identifier, entity unique IDs, listening preference and history storage keys remain unchanged. The option to restore control is switched off after LAN setup. Reload the browser and verify both version labels.
+4. Compare operating state (DP 105), battery (106) and faults (122) with the actual robot. Confirm the route and counters during a supervised run. The old Tuya push timestamp is retired. DP 3 mode and maintenance values without LAN reports may be unknown. Use **Betriebszustand** for operating state. Check automations before enabling them.
+5. The hardware results below describe earlier tests. Repeat room, spot and held driving tests on this build under direct supervision before using it unattended. Do not test stopping by disconnecting a moving robot.
 
-To roll back, restore the previous component folder and restart. Re-enable any required legacy entities or restore the pre-update backup. No robot firmware changes are required.
+To roll back, restore the pre-update backup including the previous configuration and component. No firmware changes are required.
 
 ## Limits
 
@@ -271,7 +277,7 @@ This integration does not manage floor plans, room assignments, cleaning schedul
 
 ### Reception timestamps in 0.51
 
-Open **LAN-Empfangsart** or **Datenquelle** to see the last LAN reception and Tuya event as local timestamp attributes when available. They are excluded from attribute recording. The diagnostic export includes these timestamps in UTC. The integration disables the two standalone timestamp entities once on upgrade unless they have custom names. If a dashboard or automation needs either entity, re-enable it in the entity registry. Doing so can restore frequent activity entries. Existing logbook history remains intact.
+Open **LAN-Empfangsart** or **Datenquelle** for the last local reception time. Diagnostics include the UTC timestamp. Existing logbook history remains intact.
 
 ## Interpreting map reports
 
@@ -289,7 +295,7 @@ After moving the vacuum, verify the active floor in Smart Life before using a ro
 
 ## Development tests
 
-The community archive includes synthetic tests. From the repository root in an environment with Home Assistant Core 2026.12.3 and the integration dependencies plus `tuya-vacuum==0.1.10` installed, run `python -m unittest discover -s tests`. No vacuum, account or captured logs are required.
+The community archive includes synthetic tests. From the repository root in an environment with Home Assistant Core 2026.12.3 and the integration dependencies installed, run `python -m unittest discover -s tests`. No vacuum, account or captured logs are required.
 
 ## Interpreting zone edits
 

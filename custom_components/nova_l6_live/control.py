@@ -310,7 +310,6 @@ class Control:
                 self.cooldown[action] = time.monotonic() + PULSES[action][4]
                 row["feld"] = "dp_" + str(PULSES[action][0])
                 after = c.stream.extras.sequence
-                previous_push = dict(getattr(c, "part_push", {}))
                 if action in REQUEST:
                     baseline = (c.stream.lan_map, c.stream.trace.updated)
                     for k in REQUEST:
@@ -382,8 +381,7 @@ class Control:
                     row["ergebnis"] = "Keine neue Karte oder Fahrspur im Prüfzeitraum"
                 if action == "Verbrauch abfragen":
                     received = sum(
-                        c.stream.extras.samples.get(n, 0) > after or
-                        getattr(c, "part_push", {}).get(n) is not previous_push.get(n)
+                        c.stream.extras.samples.get(n, 0) > after
                         for n in (119, 120, 121)
                     )
                     row["ergebnis"] = (f"{received} von 3 Zählern im Prüfzeitraum" if received

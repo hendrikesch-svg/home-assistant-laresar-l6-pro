@@ -125,7 +125,6 @@ class Sensor(Base, SensorEntity):
     _unrecorded_attributes = frozenset(
         {
             "letzter_lan_empfang",
-            "letzte_tuya_meldung",
             "empfangen_utc",
             "reinigungszeiten",
             "ruhefenster",

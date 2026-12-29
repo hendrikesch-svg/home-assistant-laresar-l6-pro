@@ -82,3 +82,24 @@ class Setup(unittest.IsolatedAsyncioTestCase):
         with patch.object(Flow, "async_show_form", Mock()) as show:
             await flow._lan("lan", {**CREDENTIALS, "confirm_profile": True}, entry)
             self.assertEqual(show.call_args.kwargs["errors"]["base"], "different_device")
+
+    async def test_new_entry_checks_lan_only(self):
+        flow = Flow()
+        flow.hass = SimpleNamespace(
+            config=SimpleNamespace(components=set()),
+            async_add_executor_job=AsyncMock(return_value=True),
+        )
+        with patch.object(Flow, "_async_current_entries", return_value=[]), patch.object(
+            Flow, "async_create_entry"
+        ) as create:
+            await flow.async_step_user({**CREDENTIALS, "confirm_profile": True})
+            flow.hass.async_add_executor_job.assert_awaited_once_with(probe, ROBOT)
+            create.assert_called_once_with(title="NOVA L6 Pro Live", data={**CREDENTIALS, "lan": True})
+
+    async def test_no_secret_default(self):
+        flow = Flow()
+        with patch.object(Flow, "async_show_form", Mock()) as show:
+            await flow._lan("lan", None, SimpleNamespace(data=CREDENTIALS))
+            schema = show.call_args.kwargs["data_schema"].schema
+            self.assertEqual(schema["local_key"].config["type"], "password")
+            self.assertNotIn(ROBOT.local_key, str(schema))
