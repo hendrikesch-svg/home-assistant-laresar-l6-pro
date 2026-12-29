@@ -2,7 +2,7 @@
 
 An independent Home Assistant custom integration for a compatible **Laresar L6 Pro**. It reads local status, draws the reported route and provides optional LAN controls. Status and controls use a direct LAN connection. The Home Assistant Tuya integration is optional and is never accessed.
 
-**1.1.0rc2 · LAN test build** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
+**1.1.0 · Stable release** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
 
 [Stable release](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/latest) · [MIT license](LICENSE) · [Report an issue](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues)
 
@@ -21,9 +21,13 @@ An independent Home Assistant custom integration for a compatible **Laresar L6 P
 3. In a private directory with a Python virtual environment, run `python -m pip install tinytuya==1.22.0`, then `python -m tinytuya wizard -no-poll`. Supply the project's Access ID, Access Secret, region and device ID locally. This initial lookup uses Tuya cloud access. Check project permissions and terms before use.
 4. Match the vacuum in `devices.json`. Use its `id` and 16-character `key`. The project secret and app password are not the local key. Protect the wizard output, configuration, terminal history and backups. Never post these files or keys in a support request. Re-pairing can change the key.
 
-## Installing the test build
+## HACS installation
 
-Use the source ZIP from this branch. The stable HACS download is a separate build. If you already use this integration, follow [the upgrade instructions](#updating-to-110rc2) and keep the existing entry.
+In HACS, search for **NOVA L6 Pro Live**. If it is missing, add `https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro` under **Custom repositories** as an **Integration**. Download v1.1.0, restart Home Assistant and follow steps 2–5 below. Existing users should [keep their entry and upgrade in place](#updating-to-110).
+
+## Manual installation
+
+Extract [nova_l6_live-1.1.0.zip](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/download/v1.1.0/nova_l6_live-1.1.0.zip). If you already use this integration, follow [the upgrade instructions](#updating-to-110) and keep the existing entry.
 
 1. Back up Home Assistant. Copy the complete `custom_components/nova_l6_live` folder into the Home Assistant configuration directory under `custom_components`. Check that `manifest.json` is directly inside `nova_l6_live`.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **NOVA L6 Pro Live**.
@@ -114,13 +118,13 @@ Activity on a device timer can go unreported. Avoid overlapping scheduling syste
 
 ### Movement commands tested on hardware
 
-The maintainer tested all three commands on a **Laresar L6 Pro running firmware 2990** and reported reliable operation on that unit.
+The maintainer installed **1.1.0** and successfully tested all three commands on a **Laresar L6 Pro running firmware 2990**.
 
 | Command | Observed result |
 | --- | --- |
 | Single-room cleaning (`nova_l6_live.clean_room`) | The robot cleaned the selected room. |
 | Spot cleaning (`vacuum.clean_spot`, DP 104) | The robot started spot cleaning at its current position. |
-| Manual driving (hold a direction, DP 111) | The robot continued moving in the selected direction while the control was held. |
+| Manual driving (hold a direction, DP 111) | The robot moved in the selected direction while the control was held and stopped on release. |
 
 These observations apply to the tested unit and firmware. They do not establish stopping times or behavior during a network failure. Keep the robot in sight and the physical stop within reach when driving.
 
@@ -257,19 +261,21 @@ The report cache resets on reload. Last cleaning is stored separately. A missing
 
 ## Privacy and troubleshooting
 
-Route images can reveal room layouts. Access them through Home Assistant and protect image URLs and backups. The component uses the authorized key in memory and stores the approved LAN address in its config entry. The optional PNG and summary are stored in Home Assistant storage. The diagnostics export includes filtered zone shapes and counts, recent run summaries and filtered map field metadata. It omits candidate IDs, raw paths, coordinates, file URLs, images and device keys. It may still reveal activity times, commands and Home Assistant system metadata. Review and redact exports before sharing.
+Route images can reveal room layouts. Access them through Home Assistant and protect image URLs and backups. The component stores the local key, device ID and approved LAN address in its config entry. The optional PNG and summary are stored in Home Assistant storage. The diagnostics export includes filtered zone shapes and counts, recent run summaries and filtered map field metadata. It omits candidate IDs, raw paths, coordinates, file URLs, images and device keys. It may still reveal activity times, commands and Home Assistant system metadata. Review and redact exports before sharing.
 
 Check the IP reservation, local key, network reachability and product ID. Disable competing LAN adapters and TinyTuya debug logging. For an address or key change, switch off local control and continuous reception, then choose **Reconfigure → LAN connection**. Keep the same device ID. If the device ID changes, do not transfer the old map or history to another robot.
 
-## Updating to 1.1.0rc2
+## Updating to 1.1.0
 
-From rc1, back up your configuration and turn off local control and automatic control restoration. Replace the component folder and restart Home Assistant. Keep the existing entry and credentials. Refresh the browser and verify both version labels. No new pairing is needed.
+From RC1 or RC2, back up your configuration and turn off local control and automatic control restoration. Replace the component folder and restart Home Assistant. Keep the existing entry and credentials. Refresh the browser and verify both version labels. No new pairing is needed.
+
+For upgrades from 1.0.x:
 
 1. Back up Home Assistant, the old component and any private reference. Obtain the credentials first. Disable robot automations and local control before updating. Keep the existing entry and any existing Tuya setup for rollback.
 2. Replace the component folder, restart Home Assistant and complete the reauthentication prompt in Repairs. If needed, use **Reconfigure** on the existing entry. Earlier versions stored no local key in this entry. Enter the credentials for the same robot. Existing entries without a saved target cannot automatically identify a replacement.
 3. Entry ID, robot identifier, entity unique IDs, listening preference and history storage keys remain unchanged. The option to restore control is switched off after LAN setup. Reload the browser and verify both version labels.
 4. Compare operating state (DP 105), battery (106) and faults (122) with the actual robot. Confirm the route and counters during a supervised run. The old Tuya push timestamp is retired. DP 3 mode and maintenance values without LAN reports may be unknown. Use **Betriebszustand** for operating state. Check automations before enabling them.
-5. The hardware results below describe earlier tests. Repeat room, spot and held driving tests on this build under direct supervision before using it unattended. Do not test stopping by disconnecting a moving robot.
+5. Check room and spot cleaning under direct supervision. Always supervise manual driving. Do not test stopping by disconnecting a moving robot.
 
 To roll back, restore the pre-update backup including the previous configuration and component. No firmware changes are required.
 
