@@ -1,5 +1,5 @@
 // Local L6 device view. Only enhance matching HA cards. Keep their original rows intact.
-const tag="nova-l6-controls-v101rc3";
+const tag="nova-l6-controls-v110rc2";
 const esc=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const paths={
 spot:"M12 3a9 9 0 1 1-0.01 0 M12 8a4 4 0 1 1-0.01 0 M1 12h5m12 0h5M12 1v5m0 12v5",
@@ -100,7 +100,7 @@ class Controls extends HTMLElement{
   if(!this.validFinger(f)||!this.ok(f.key)||this.pending)return this.release();
   if(this.hass.user?.is_admin===false){this.release();return this.driveError('Halten benötigt ein HA-Administratorkonto.')}
   this.moving=f.held=true;this.failure=false;this.notice=f.button.textContent.trim()+' · Halten aktiv';
-  this.pending=(this.pending||0)+1;this.update();
+  this.commandError=null;this.pending=(this.pending||0)+1;this.update();
   const renew=async()=>{
    if(this.finger!==f)return;
    if(!this.validFinger(f)||performance.now()-f.at>6000)return this.release();
@@ -158,14 +158,17 @@ class Controls extends HTMLElement{
   if(this.kind==='control')body=this.hero('clean','Robotersteuerung',status+' · '+battery,'robot')+'<div class="tiles">'+['drive','map','care','gear'].map(k=>tabButton(k)).join('')+'</div>';
   if(this.kind==='sensor')body=this.metrics()+stats([['last_run','Letzte Reinigung'],['schedule_report','Zeitplan'],['clean_count','Reinigungen gesamt'],['total_clean_area','Gesamtfläche'],['hours','Gesamtdauer']]);
   if(this.kind==='config')body=this.hero('gear','Geräteeinstellungen',active?'Lokale Steuerung aktiv':'Lokale Steuerung aus','gear');
-  if(this.kind==='diagnostic')body=line('Oberfläche','1.1.0rc1')+line('HA-Modul',esc(a.fernsteuerung_version||'unbekannt'))+stats([['source','Quelle'],['receiver','LAN'],['coverage','Fahrspurabdeckung']]);
+  if(this.kind==='diagnostic')body=line('Oberfläche','1.1.0rc2')+line('HA-Modul',esc(a.fernsteuerung_version||'unbekannt'))+stats([['source','Quelle'],['receiver','LAN'],['coverage','Fahrspurabdeckung']]);
   const html=`<h2>${esc(this.card.header)}</h2>${body}<button class="raw" data-action="raw" aria-expanded="${this.hasAttribute('raw')}">${this.hasAttribute('raw')?'Einzelentitäten ausblenden  −':'Einzelentitäten anzeigen  +'}</button>`;
   if(this.last!==html){this.article.innerHTML=html;this.last=html}
   if(!this.dlg.open)return;
-  const versions='UI 1.1.0rc1 · HA-Modul '+esc(a.fernsteuerung_version||'unbekannt');
+  const versions='UI 1.1.0rc2 · HA-Modul '+esc(a.fernsteuerung_version||'unbekannt');
   const h=`<div class="head"><div><h2>Robotersteuerung</h2><small>${status} · ${battery}<br>${versions}</small></div><button data-action="close" aria-label="Schließen">${icon('close')}</button></div><nav>${Object.keys(tabs).map(k=>tabButton(k,this.tab)).join('')}</nav>`;
   if(h!==this.head){this.dlg.querySelector('header').innerHTML=h;this.head=h}
   const features=a.supported_features||0,run=v.state,can=active&&this.ok('mode_vacuum');
+  if(this.failure&&this.notice===this.commandError&&['Lädt','Voll geladen'].includes(status)&&!this.pending){
+   this.notice='';this.failure=false;this.commandError=null;
+  }
   const home=btn('return_to_base','Station','home',can&&(features&16)&&!['returning','docked'].includes(run)&&!['Lädt','Voll geladen'].includes(status));
   let out=(!active&&this.tab!=='gear')?'<div class="msg">Lokale Steuerung unter „Gerät“ aktivieren.</div>':'';
   if(a.fahrprofil==='Stopp unsicher')out+='<div class="msg warn">Stopp unsicher. Bei Bewegung direkt am Gerät stoppen.</div>';
@@ -308,12 +311,15 @@ class Controls extends HTMLElement{
   if(direction)this.moving=true;
   if(key==='button_supplies')this.reading=true;
   const prev=this.get('mode_vacuum')?.attributes.letzter_befehl;
-  this.pending=(this.pending||0)+1;this.failure=false;this.notice='Wird ausgeführt …';this.update();
+  this.commandError=null;this.pending=(this.pending||0)+1;this.failure=false;this.notice='Wird ausgeführt …';this.update();
   try{
    await this.hass.callService(type,service,{entity_id:id,...data});
    const result=this.get('mode_vacuum')?.attributes.letzter_befehl;
    if(!this.failure)this.notice=key==='maintenance_marker'?'Wartung in HA vermerkt. Teilezähler unverändert.':key==='button_supplies'?'':key.startsWith('drive_')?'Fahrbefehl gesendet. Bewegung am Gerät prüfen.':(key.startsWith('button_')||key==='reset_confirm')?(prev!==result&&result?.ergebnis)||'Anforderung gesendet.':'';
-  }catch(e){this.failure=true;this.notice=e.message||'Befehl nicht bestätigt. Gerät prüfen.'}
+  }catch(e){this.failure=true;this.notice=e.message||'Befehl nicht bestätigt. Gerät prüfen.';
+   if(['pause','return_to_base'].includes(key)&&this.notice.includes('LAN-Status')){
+    this.commandError=this.notice='Letzter Befehl gesperrt. Aktuellen Zustand am Gerät prüfen.'
+   }}
   finally{if(key==='button_supplies')this.reading=false;if(direction)this.moving=false;this.pending--;this.content='';this.update()}
  }
  clickOn(e){

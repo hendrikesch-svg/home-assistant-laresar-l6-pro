@@ -7,7 +7,7 @@ async def async_get_config_entry_diagnostics(hass, config_entry):
     c = config_entry.runtime_data
     return {
         "letzte_fernsteuerung": dict(c.control.drive.last_command),
-        "version": "1.1.0rc1",
+        "version": "1.1.0rc2",
         "letzte_lan_karte_utc": c.stream.lan_map[1].isoformat()
         if c.stream.lan_map
         else None,
@@ -33,6 +33,8 @@ async def async_get_config_entry_diagnostics(hass, config_entry):
             if c.data.get(key)
         },
         "quelle": c.data.get("source"),
+        "teilmeldungen_beim_abruf": c.stream.partial_frames,
+        "teilmeldungen_dp": list(c.stream.partial_fields),
         "abfragen": c.stream.polls,
         "empfangszyklen": c.stream.ticks,
         "zusatzmeldungen": c.stream.frames,

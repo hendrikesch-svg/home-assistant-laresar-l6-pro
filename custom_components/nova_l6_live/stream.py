@@ -77,6 +77,8 @@ class Stream:
         self.hints = deque(maxlen=32)
         self.map_aliases = {}
         self.observed = {}
+        self.partial_frames = 0
+        self.partial_fields = deque(maxlen=12)
         self.polls = self.frames = self.ticks = 0
         self.reset()
 
@@ -243,6 +245,56 @@ class Stream:
             except (OSError, ValueError, TypeError, AttributeError):
                 return
 
+    @staticmethod
+    def _receive(client):
+        # A heartbeat ACK can be empty. Never wait for another frame on an ACK.
+        retry = client.retry
+        try:
+            client.set_retry(False)
+            return client.receive()
+        finally:
+            client.set_retry(retry)
+
+    @staticmethod
+    def _check_sender(reply, target):
+        if not isinstance(reply, dict) or "Err" in reply:
+            raise InvalidReply("Ungültige LAN-Antwort")
+        if any(reply.get(k) not in (None, "", target) for k in ("devId", "gwId")):
+            raise InvalidReply("Abweichende LAN-Gerätekennung")
+
+    def _status(self, client, target, listen):
+        """Keep unsolicited reports in order. Only a full valid frame can authorize a poll."""
+        reply = client.status()
+        deadline = time.monotonic() + 1.2
+        pending = []
+        required = {"101", "102", "105", "106", "122", "139"}
+        for _ in range(24):
+            if reply is not None:
+                self._check_sender(reply, target)
+                dps = reply.get("dps")
+                if isinstance(dps, dict) and dps:
+                    if matches(reply, target):
+                        for frame in pending:
+                            self.merge(frame, time.monotonic())
+                            self.frames += 1
+                        self.merge(dps, time.monotonic())
+                        return
+                    if required.issubset(dps):
+                        raise InvalidReply("LAN-Geräteprofil stimmt nicht überein")
+                    self.partial_frames += 1
+                    self.partial_fields.append(sorted(
+                        int(k) for k in dps
+                        if isinstance(k, str) and k.isascii() and k.isdigit() and len(k) <= 3
+                    )[:40])
+                    pending.append(dps)
+            remaining = deadline - time.monotonic()
+            if not listen or not client.socket or remaining <= 0:
+                break
+            if not select.select([client.socket], [], [], remaining)[0]:
+                break
+            reply = self._receive(client)
+        raise InvalidReply("Keine vollständige LAN-Statusantwort")
+
     def read(self, dev, host, listen):
         with self.lock:
             if self.closed or logging.getLogger("tinytuya").isEnabledFor(logging.DEBUG):
@@ -269,16 +321,8 @@ class Stream:
                 now = time.monotonic()
                 updated = False
                 if not self.poll or now - self.poll >= 30:
-                    reply = c.status()
-                    if (
-                        not isinstance(reply, dict)
-                        or not isinstance(reply.get("dps"), dict)
-                        or not reply["dps"]
-                    ):
-                        raise InvalidReply("Statusantwort fehlt oder ist ungültig")
-                    if not matches(reply, dev.id):
-                        raise InvalidReply("LAN-Geräteprofil stimmt nicht überein")
-                    self.merge(reply["dps"], now)
+                    self._status(c, dev.id, listen)
+                    now = time.monotonic()
                     updated = True
                     self.polls += 1
                     self.poll = self.beat = now
@@ -296,18 +340,10 @@ class Stream:
                             raise InvalidReply("LAN-Socket geschlossen")
                         if not select.select([c.socket], [], [], 0)[0]:
                             break
-                        # A heartbeat ACK can be empty. Do not block waiting for a
-                        # second frame. Only read again when select reports data.
-                        retry = c.retry
-                        try:
-                            c.set_retry(False)
-                            reply = c.receive()
-                        finally:
-                            c.set_retry(retry)
+                        reply = self._receive(c)
                         if reply is None:
                             continue
-                        if not isinstance(reply, dict) or "Err" in reply:
-                            raise InvalidReply("Fehler beim LAN-Dauerempfang")
+                        self._check_sender(reply, dev.id)
                         if isinstance(reply.get("dps"), dict) and reply["dps"]:
                             self.frames += 1
                             self.merge(reply["dps"], now)

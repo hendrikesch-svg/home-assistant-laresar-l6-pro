@@ -2,7 +2,7 @@
 
 An independent Home Assistant custom integration for a compatible **Laresar L6 Pro**. It reads local status, draws the reported route and provides optional LAN controls. Status and controls use a direct LAN connection. The Home Assistant Tuya integration is optional and is never accessed.
 
-**1.1.0rc1 · LAN test build** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
+**1.1.0rc2 · LAN test build** — Setup is available in English and German. Device controls, status messages and diagnostic labels currently use German. The controls below are listed with their English meanings.
 
 [Stable release](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/releases/latest) · [MIT license](LICENSE) · [Report an issue](https://github.com/hendrikesch-svg/home-assistant-laresar-l6-pro/issues)
 
@@ -23,7 +23,7 @@ An independent Home Assistant custom integration for a compatible **Laresar L6 P
 
 ## Installing the test build
 
-Use the source ZIP from this branch. The stable HACS download is a separate build. If you already use this integration, follow [the upgrade instructions](#updating-to-110rc1) and keep the existing entry.
+Use the source ZIP from this branch. The stable HACS download is a separate build. If you already use this integration, follow [the upgrade instructions](#updating-to-110rc2) and keep the existing entry.
 
 1. Back up Home Assistant. Copy the complete `custom_components/nova_l6_live` folder into the Home Assistant configuration directory under `custom_components`. Check that `manifest.json` is directly inside `nova_l6_live`.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **NOVA L6 Pro Live**.
@@ -261,7 +261,9 @@ Route images can reveal room layouts. Access them through Home Assistant and pro
 
 Check the IP reservation, local key, network reachability and product ID. Disable competing LAN adapters and TinyTuya debug logging. For an address or key change, switch off local control and continuous reception, then choose **Reconfigure → LAN connection**. Keep the same device ID. If the device ID changes, do not transfer the old map or history to another robot.
 
-## Updating to 1.1.0rc1
+## Updating to 1.1.0rc2
+
+From rc1, back up your configuration and turn off local control and automatic control restoration. Replace the component folder and restart Home Assistant. Keep the existing entry and credentials. Refresh the browser and verify both version labels. No new pairing is needed.
 
 1. Back up Home Assistant, the old component and any private reference. Obtain the credentials first. Disable robot automations and local control before updating. Keep the existing entry and any existing Tuya setup for rollback.
 2. Replace the component folder, restart Home Assistant and complete the reauthentication prompt in Repairs. If needed, use **Reconfigure** on the existing entry. Earlier versions stored no local key in this entry. Enter the credentials for the same robot. Existing entries without a saved target cannot automatically identify a replacement.
