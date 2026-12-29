@@ -11,11 +11,10 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.requirements import async_process_requirements
 from PIL import Image, ImageDraw
 
 from .mapping import file_tag
-from .model import DOMAIN, find
+from .model import configured
 
 REGIONS = {"eu": "openapi.tuyaeu.com", "we": "openapi-weaz.tuyaeu.com"}
 LIVE = "Aktuelle Karte"
@@ -363,7 +362,7 @@ class CloudMaps:
         self.updated = self.image = None
         self.last = self.last_list = None
         self.requests = 0
-        self.busy = self.closed = self.ready = False
+        self.busy = self.closed = False
 
     def stop(self):
         self.closed = True
@@ -385,21 +384,13 @@ class CloudMaps:
         self.busy = True
         self.last = time.monotonic()
         try:
-            dev = find(self.hass)
+            dev = configured(self.entry.data)
             if (
                 not dev
                 or dev.id != self.target
                 or self.config.get("target") != self.target
             ):
                 raise MapIssue("device_changed")
-            if not self.ready:
-                await async_process_requirements(
-                    self.hass,
-                    DOMAIN + "_maps",
-                    ["tuya-vacuum==0.1.10"],
-                    is_built_in=False,
-                )
-                self.ready = True
             if self.closed:
                 return
             tags = self.c.stream.extras.reports.maps.file_tags

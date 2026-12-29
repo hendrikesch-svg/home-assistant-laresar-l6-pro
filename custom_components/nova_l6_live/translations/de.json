@@ -2,13 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "L6 Pro verbinden",
-        "description": "Geräteadresse laut Tuya {ip}. Bitte die Adresse im Router prüfen. LAN ermöglicht lokale Statusabfragen und optional die später separat freizugebende Steuerung. Ohne LAN werden nur Tuya-Meldungen angezeigt.",
+        "title": "L6 Pro über LAN verbinden",
+        "description": "Produkt-ID {product} in der Geräteliste prüfen. Den lokalen Schlüssel eingeben, niemals das Kontopasswort. Home Assistant speichert ihn im Eintrag. Es wird nur der Status abgefragt. Vor Änderungen den LAN-Dauerempfang ausschalten.",
         "data": {
-          "lan": "Adresse geprüft – lokalen Status lesen"
+          "device_id": "Geräte-ID",
+          "host": "Private IPv4-Adresse",
+          "local_key": "Lokaler Schlüssel (Local Key)",
+          "confirm_profile": "Ich habe die Produkt-ID des L6 Pro geprüft"
         }
       },
-      "reconfigure": {
+      "reauth_confirm": {
+        "title": "L6 Pro über LAN verbinden",
+        "description": "Produkt-ID {product} in der Geräteliste prüfen. Den lokalen Schlüssel eingeben, niemals das Kontopasswort. Home Assistant speichert ihn im Eintrag. Es wird nur der Status abgefragt. Vor Änderungen den LAN-Dauerempfang ausschalten.",
+        "data": {
+          "device_id": "Geräte-ID",
+          "host": "Private IPv4-Adresse",
+          "local_key": "Lokaler Schlüssel (Local Key)",
+          "confirm_profile": "Ich habe die Produkt-ID des L6 Pro geprüft"
+        }
+      },
+      "lan": {
+        "title": "L6 Pro über LAN verbinden",
+        "description": "Produkt-ID {product} in der Geräteliste prüfen. Den lokalen Schlüssel eingeben, niemals das Kontopasswort. Home Assistant speichert ihn im Eintrag. Es wird nur der Status abgefragt. Vor Änderungen den LAN-Dauerempfang ausschalten.",
+        "data": {
+          "device_id": "Geräte-ID",
+          "host": "Private IPv4-Adresse",
+          "local_key": "Lokaler Schlüssel (Local Key)",
+          "confirm_profile": "Ich habe die Produkt-ID des L6 Pro geprüft"
+        }
+      },
+      "maps": {
         "title": "Tuya-Karten (experimentell)",
         "description": "Nur für die Aktion refresh_map und die Archivauswahl. Jeder Abruf verbraucht Projektkontingent. Die lokale Fahrspur benötigt kein Entwicklerprojekt. HA speichert die Zugangsdaten. Zum Löschen ausschalten und speichern.",
         "data": {
@@ -17,16 +40,27 @@
           "client_id": "Access ID / Client ID",
           "client_secret": "Access Secret / Client Secret"
         }
+      },
+      "reconfigure": {
+        "title": "Einstellungen",
+        "menu_options": {
+          "lan": "LAN-Verbindung",
+          "maps": "Tuya-Karten (experimentell)"
+        }
       }
     },
     "abort": {
-      "missing": "Genau ein passender L6 Pro muss in der offiziellen Tuya-Integration geladen sein.",
-      "no_host": "Geräteadresse fehlt. Tuya-Daten aktualisieren oder ohne LAN einrichten.",
       "single_instance_allowed": "L6 Pro Live ist bereits eingerichtet.",
-      "reconfigure_successful": "Einstellungen gespeichert."
+      "reconfigure_successful": "Einstellungen gespeichert.",
+      "reauth_successful": "LAN-Zugang gespeichert.",
+      "setup_required": "Zuerst LAN einrichten."
     },
     "error": {
-      "credentials": "Beide Projektzugangsdaten eingeben."
+      "credentials": "Beide Projektzugangsdaten eingeben.",
+      "invalid_lan": "ID, private IPv4-Adresse, Schlüssel mit 16 Zeichen und Produktbestätigung prüfen.",
+      "different_device": "Dieser Eintrag gehört zu einem anderen Gerät.",
+      "conflict": "Andere LAN-Adapter und TinyTuya-Debugprotokollierung deaktivieren.",
+      "cannot_connect": "Keine passende Statusantwort. Zugangsdaten, Netzwerk und Dauerempfang prüfen."
     }
   },
   "services": {

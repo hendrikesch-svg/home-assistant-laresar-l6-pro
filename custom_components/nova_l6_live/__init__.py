@@ -6,16 +6,13 @@ import time
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
-from homeassistant.components.tuya.const import TUYA_HA_SIGNAL_UPDATE_ENTITY
 from homeassistant.const import Platform
-from homeassistant.core import callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .history import History
-from .model import DOMAIN, contract, find, host_for, values
+from .model import DOMAIN, configured
 from .stream import InvalidReply, Stream
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -33,9 +30,9 @@ LOG = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass, entry):
-    dev = find(hass)
-    if dev is None:
-        raise ConfigEntryNotReady("Tuya L6 Pro wird erwartet")
+    device = configured(entry.data)
+    if device is None:
+        raise ConfigEntryAuthFailed("LAN-Zugang für den L6 Pro einrichten")
     stream = Stream()
 
     async def stop():
@@ -45,7 +42,7 @@ async def async_setup_entry(hass, entry):
         await hass.async_add_executor_job(stream.stop)
 
     entry.async_on_unload(stop)
-    target = dev.id
+    target = device.id
     lan = entry.data["lan"]
     host = entry.data["host"]
     if lan:
@@ -56,28 +53,6 @@ async def async_setup_entry(hass, entry):
             hass.config.path("custom_components", DOMAIN, "bundled_reference.json"),
         )
     last_lan = None
-    last_push = None
-
-    def cloud_source(device):
-        if not device.online:
-            return "Keine Verbindung"
-        for config in hass.config_entries.async_entries("tuya"):
-            if config.state.value != "loaded":
-                continue
-            manager = config.runtime_data.manager
-            if manager.device_map.get(target) is device:
-                client = getattr(manager.mq, "client", None)
-                if client and client.is_connected() is True:
-                    return "Tuya"
-        return "Tuya-Cache"
-
-    def snapshot(source, device=None):
-        data = {"source": source}
-        if device is not None and device.online is True:
-            data.update(values(device.status))
-            if last_push:
-                data["push"] = last_push
-        return data
 
     def retry(reason):
         coordinator.failures += 1
@@ -88,29 +63,15 @@ async def async_setup_entry(hass, entry):
 
     async def fetch():
         nonlocal last_lan
-        device = find(hass)
-        if device is None or device.id != target:
-            await hass.async_add_executor_job(stream.close)
-            retry("Tuya-Zuordnung fehlt")
-            return {"source": "Tuya-Zuordnung fehlt", "receiver": "Wartet auf Tuya"}
         reason = "LAN deaktiviert"
         if lan:
-            if host_for(device) != host or not host:
-                reason = "IP prüfen"
-            elif not contract(device):
-                reason = "Profil geändert"
-            elif any(
+            if any(
                 x in hass.config.components
                 for x in ("tuya_local", "localtuya", "nova_migration", "nova_l6")
             ):
                 reason = "Anderer LAN-Adapter aktiv"
             elif logging.getLogger("tinytuya").isEnabledFor(logging.DEBUG):
                 reason = "Debug aktiv"
-            elif (
-                not isinstance(getattr(device, "local_key", None), str)
-                or len(device.local_key.encode()) != 16
-            ):
-                reason = "Kein LAN-Zugang im SDK"
             else:
                 try:
                     previous = stream.trace.updated
@@ -118,13 +79,6 @@ async def async_setup_entry(hass, entry):
                         data, ids, updated = await hass.async_add_executor_job(
                             stream.read, device, host, coordinator.listen
                         )
-                    if find(hass) is not device:
-                        await hass.async_add_executor_job(stream.close)
-                        retry("Zuordnung geändert")
-                        return {
-                            "source": "Tuya-Zuordnung geändert",
-                            "receiver": "Wartet auf Tuya",
-                        }
                     stream.extras.reports.publish(hass, entry.entry_id)
                     for key, value in data["profil"].items():
                         if coordinator.profile.get(key) != value:
@@ -136,19 +90,10 @@ async def async_setup_entry(hass, entry):
                     if updated:
                         last_lan = datetime.now(timezone.utc)
                     result = {
-                        "source": "LAN"
-                        if "mode" in data
-                        else "LAN ohne bekannten Modus",
+                        "source": "LAN",
                         "dp": ids,
                         **data,
                     }
-                    if (
-                        "mode" not in data
-                        and cloud_source(device) == "Tuya"
-                        and "mode" in values(device.status)
-                    ):
-                        result["source"] = "LAN + Tuya-Modus"
-                        result["mode"] = device.status["mode"]
                     coordinator.failures = 0
                     coordinator.update_interval = timedelta(
                         seconds=2 if coordinator.listen else 30
@@ -160,8 +105,6 @@ async def async_setup_entry(hass, entry):
                     )
                     result["trace_update"] = stream.trace.updated
                     result["received"] = last_lan
-                    if last_push:
-                        result["push"] = last_push
                     return result
                 except TimeoutError:
                     reason = "Zeitüberschreitung"
@@ -175,7 +118,7 @@ async def async_setup_entry(hass, entry):
                     reason = "LAN-Abruf fehlgeschlagen"
         if stream.client is not None:
             await hass.async_add_executor_job(stream.close)
-        result = snapshot(cloud_source(device) + " · " + reason, device)
+        result = {"source": reason}
         if lan:
             delay = retry(reason)
             result["receiver"] = f"Neuer Versuch nach {delay} s"
@@ -198,18 +141,11 @@ async def async_setup_entry(hass, entry):
     coordinator.history = History(hass, entry)
     await coordinator.history.load()
     coordinator.stream = stream
-    coordinator.part_push = {}
-    if lan:
-        from .supplies import valid
-        for n, code in ((119, "side_brush_time"), (120, "main_brush_time"), (121, "filter_time")):
-            raw = dev.status.get(code)
-            if valid(n, raw):
-                coordinator.part_push[n] = {"raw": raw, "utc": "", "source": "Tuya-Cache · Stand unbekannt"}
+    coordinator.robot = device
     from .control import Control
 
     coordinator.control = Control(hass, coordinator, entry, target)
     coordinator.errors = deque(maxlen=20)
-    coordinator.dust_updates = deque(maxlen=12)
     coordinator.failures = 0
     started = time.monotonic()
     coordinator.profile = {}
@@ -219,55 +155,7 @@ async def async_setup_entry(hass, entry):
 
     coordinator.cloud_maps = CloudMaps(hass, entry, target)
 
-    @callback
-    def push(properties, timestamps):
-        nonlocal last_push
-        device = find(hass)
-        if device is None or device.id != target:
-            return
-        if properties:
-            last_push = datetime.now(timezone.utc)
-            if lan:
-                from .supplies import valid
-                for n, code in ((119, "side_brush_time"), (120, "main_brush_time"), (121, "filter_time")):
-                    raw = device.status.get(code)
-                    if code in properties and valid(n, raw):
-                        coordinator.part_push[n] = {"raw": raw, "utc": last_push.isoformat(timespec="seconds"),
-                                                    "source": "Tuya-Push"}
-            if "dust_collection" in properties:
-                signal = device.status.get("dust_collection")
-                if type(signal) is bool:
-                    coordinator.dust_updates.append(
-                        [last_push.isoformat(timespec="seconds"), signal]
-                    )
-        current = coordinator.data or {}
-        if current.get("source", "").startswith("LAN"):
-            fresh = current.copy()
-            if last_push:
-                fresh["push"] = last_push
-            if current["source"] in ("LAN + Tuya-Modus", "LAN ohne bekannten Modus"):
-                fresh.pop("mode", None)
-                fresh["source"] = "LAN ohne bekannten Modus"
-                if cloud_source(device) == "Tuya" and "mode" in values(device.status):
-                    fresh.update(mode=device.status["mode"], source="LAN + Tuya-Modus")
-        else:
-            fresh = snapshot(
-                cloud_source(device)
-                + " · "
-                + current.get("source", "").split(" · ")[-1],
-                device,
-            )
-            fresh["receiver"] = current.get("receiver")
-            if last_lan:
-                fresh["received"] = last_lan
-        # Push must not delay the next LAN poll.
-        coordinator.data = fresh
-        coordinator.async_update_listeners()
-
     await coordinator.async_config_entry_first_refresh()
-    entry.async_on_unload(
-        async_dispatcher_connect(hass, f"{TUYA_HA_SIGNAL_UPDATE_ENTITY}_{target}", push)
-    )
     from .cleanup import migrate
 
     migrate(hass, entry)
@@ -314,7 +202,6 @@ async def async_setup(hass, config):
     from homeassistant.helpers.service import async_register_admin_service
 
     from .parts import PARTS, mark_part, parts
-    from .reports import firmware
     from .sensor import problem
 
     def coordinator():
@@ -397,12 +284,6 @@ async def async_setup(hass, config):
                 k.startswith("Dateitreffer") for k in c.cloud_maps.listing
             ),
         }
-        dev = find(hass)
-        report["tuya_cached_device_info"] = (
-            firmware(dev.status.get("device_info"))
-            if dev and dev.id == c.control.target
-            else {}
-        )
         report["fault_changes"] = [
             {**r, "hint": problem({"fault": r["code"]})}
             for r in report["fault_changes"]

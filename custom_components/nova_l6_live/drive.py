@@ -6,7 +6,7 @@ import threading
 import time
 from homeassistant.exceptions import HomeAssistantError
 from .history import CHARGING
-from .model import find, contract, host_for
+from .model import configured
 
 MOVES = {
     "forward": "Vorwärts",
@@ -16,7 +16,6 @@ MOVES = {
     "stop": "Stopp",
 }
 REST = CHARGING | {"standby", "idle", "remotectl"}
-CODES = {"remote_ctrl"}
 
 
 class Drive:
@@ -181,14 +180,11 @@ class Drive:
             if key != "stop":
                 ctl.c.stream.poll = 0
                 await ctl.c.async_refresh()
-            dev = find(ctl.hass)
+            dev = ctl.c.robot
             if (
                 not dev
                 or dev.id != ctl.target
-                or not contract(dev)
-                or host_for(dev) != ctl.entry.data["host"]
-                or dev.local_strategy.get(111, {}).get("status_code")
-                not in CODES | {None}
+                or dev != configured(ctl.entry.data)
             ):
                 raise OSError
             job = ctl.hass.async_add_executor_job(self._pulse, dev, key, deadline)

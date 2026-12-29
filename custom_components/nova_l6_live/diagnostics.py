@@ -7,7 +7,7 @@ async def async_get_config_entry_diagnostics(hass, config_entry):
     c = config_entry.runtime_data
     return {
         "letzte_fernsteuerung": dict(c.control.drive.last_command),
-        "version": "1.0.1",
+        "version": "1.1.0rc1",
         "letzte_lan_karte_utc": c.stream.lan_map[1].isoformat()
         if c.stream.lan_map
         else None,
@@ -29,7 +29,7 @@ async def async_get_config_entry_diagnostics(hass, config_entry):
         "wartung_rohwerte": dict(c.stream.extras.counters),
         "empfang_utc": {
             key: c.data[key].isoformat()
-            for key in ("received", "push")
+            for key in ("received",)
             if c.data.get(key)
         },
         "quelle": c.data.get("source"),
@@ -38,7 +38,6 @@ async def async_get_config_entry_diagnostics(hass, config_entry):
         "zusatzmeldungen": c.stream.frames,
         "dauerempfang": c.listen,
         "profil": dict(c.profile),
-        "tuya_absaugsignal_utc": list(c.dust_updates),
         "lan_fehler": list(c.errors),
         "spur_bloecke": c.stream.trace.blocks,
         "spur_verworfen": c.stream.trace.rejected,

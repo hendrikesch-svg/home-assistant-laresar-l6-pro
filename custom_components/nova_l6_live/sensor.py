@@ -39,7 +39,6 @@ NAMES = {
     "power_go": "Fegen Signal",
     "dust_collection": "Absaugung Signal",
     "received": "Letzter LAN-Empfang",
-    "push": "Letzte Tuya-Meldung",
 }
 ICONS = {
     "operating": "robot-vacuum",
@@ -148,7 +147,6 @@ class Sensor(Base, SensorEntity):
             "source",
             "receiver",
             "received",
-            "push",
             "coverage",
         ):
             from homeassistant.const import EntityCategory
@@ -157,7 +155,7 @@ class Sensor(Base, SensorEntity):
         if key == "battery":
             self._attr_device_class = SensorDeviceClass.BATTERY
             self._attr_native_unit_of_measurement = "%"
-        if key in ("received", "push", "last_run"):
+        if key in ("received", "last_run"):
             self._attr_device_class = SensorDeviceClass.TIMESTAMP
 
     @property
@@ -246,7 +244,6 @@ class Sensor(Base, SensorEntity):
                 attrs["lan_datenpunkte"] = self.coordinator.data.get("dp", [])
             for key, label in (
                 ("received", "letzter_lan_empfang"),
-                ("push", "letzte_tuya_meldung"),
             ):
                 when = self.coordinator.data.get(key)
                 if when is not None:
@@ -308,7 +305,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         Sensor(entry.runtime_data, k)
         for k in NAMES
         if entry.data["lan"]
-        or k in ("source", "push", "clean_count", "total_clean_area", "hours", "mode")
+        or k in ("source", "clean_count", "total_clean_area", "hours", "mode")
     )
 
 
@@ -329,9 +326,7 @@ class Supply(Base, SensorEntity):
 
     @property
     def report(self):
-        lan = self.coordinator.stream.extras.reports.counters.get(str(self.dp), {})
-        push = self.coordinator.part_push.get(self.dp, {})
-        return push if not lan or push.get("utc", "") > lan.get("utc", "") else lan
+        return self.coordinator.stream.extras.reports.counters.get(str(self.dp), {})
 
     @property
     def native_value(self):

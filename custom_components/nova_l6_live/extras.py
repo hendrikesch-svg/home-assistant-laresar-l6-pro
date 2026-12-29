@@ -52,22 +52,8 @@ LABELS = {
 
 
 def supported(device, action):
-    if device is None:
-        return False
-    dp, _, _, code, _ = PULSES[action]
-    if not code:
-        # Never reuse a DP explicitly assigned to another standard instruction.
-        return device.local_strategy.get(dp, {}).get("status_code") in (
-            None,
-            {115: "material_reset", 125: "request_data"}.get(dp),
-        )
-    rule = device.local_strategy.get(dp, {})
-    return (
-        rule.get("status_code") == code
-        and rule.get("value_convert") == "default"
-        and getattr(getattr(device, "function", {}).get(code), "type", None)
-        == "Boolean"
-    )
+    # Fixed allowlist for the L6 Pro only. Session validation is in Stream.read.
+    return device is not None and PULSES[action][0] in {13, 115, 125, 135}
 
 
 def structure(v):

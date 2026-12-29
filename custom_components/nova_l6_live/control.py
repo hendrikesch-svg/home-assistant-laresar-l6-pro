@@ -12,7 +12,7 @@ from .supplies import CLEAR, RESET, REQUEST
 from .dock_guard import reserve
 from .extras import PULSES, supported
 from .history import ACTIVE, CHARGING
-from .model import contract, find, host_for
+from .model import configured
 from .settings import SETTINGS, reported
 
 PAUSED = {"pause", "paused"}
@@ -139,7 +139,7 @@ class Control:
             and (action != "Wartung" or self.experimental)
             and self.c.data.get("fault") == 0
             and self.c.data.get("state_code") in PULSES[action][2]
-            and supported(find(self.hass), action)
+            and supported(self.c.robot, action)
         )
 
     def _send(self, dev, action, state, deadline):
@@ -166,21 +166,14 @@ class Control:
                 fault_at, _, fault = stream.records.get(122, (0, None, {}))
                 if now - fault_at > 10 or fault.get("fault") != 0:
                     return False
-                if action == SPOT and (self.drive.failed or dev.local_strategy.get(104, {}).get("status_code") not in (None, "clean_mode")):
+                if action == SPOT and self.drive.failed:
                     return False
                 field = FIELDS.get(action)
                 if field in ("empty_frequency", "mop_only", "custom_rooms"):
                     stamp, _, values = stream.records.get(dp, (0, None, {}))
-                    code = {
-                        136: "dust_collection_num",
-                        141: "only_mop_mode",
-                        144: "room_mode_switch",
-                    }[dp]
                     if (
                         now - stamp > 10
                         or field not in values
-                        or dev.local_strategy.get(dp, {}).get("status_code")
-                        not in (None, code)
                     ):
                         return False
                 if FIELDS.get(action) == "y_signal":
@@ -228,9 +221,6 @@ class Control:
                 if (
                     not req
                     or not self.ready
-                    or 127 in dev.local_strategy
-                    and dev.local_strategy[127].get("status_code")
-                    not in (None, "complex_comm")
                 ):
                     return False
                 built = stream.rooms.consume(*req)
@@ -296,14 +286,13 @@ class Control:
             # Force an ordinary read via the coordinator so telemetry is not lost.
             c.stream.poll = 0
             await c.async_refresh()
-            dev = find(self.hass)
+            dev = c.robot
             if (
                 not self.ready
                 or c.data.get("state_code") != state
                 or not dev
                 or dev.id != self.target
-                or host_for(dev) != self.entry.data["host"]
-                or not contract(dev)
+                or dev != configured(self.entry.data)
                 or not self.entry.data["lan"]
                 or (
                     action in ("Start", "Fortsetzen", "Raum", "Zeitstart", SPOT)

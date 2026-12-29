@@ -2,13 +2,36 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect L6 Pro",
-        "description": "Tuya reports the device address {ip}. Verify the address in your router. LAN enables local monitoring. Controls require separate permission after setup. Leave LAN off to use Tuya events only.",
+        "title": "Connect L6 Pro over LAN",
+        "description": "Verify product ID {product} in your device list. Enter the local key, never your account password. Home Assistant stores it in the entry. Only status is requested. Turn off continuous reception before changing credentials.",
         "data": {
-          "lan": "Address verified – read local status"
+          "device_id": "Device ID",
+          "host": "Private IPv4 address",
+          "local_key": "Local key",
+          "confirm_profile": "I verified the L6 Pro product ID"
         }
       },
-      "reconfigure": {
+      "reauth_confirm": {
+        "title": "Connect L6 Pro over LAN",
+        "description": "Verify product ID {product} in your device list. Enter the local key, never your account password. Home Assistant stores it in the entry. Only status is requested. Turn off continuous reception before changing credentials.",
+        "data": {
+          "device_id": "Device ID",
+          "host": "Private IPv4 address",
+          "local_key": "Local key",
+          "confirm_profile": "I verified the L6 Pro product ID"
+        }
+      },
+      "lan": {
+        "title": "Connect L6 Pro over LAN",
+        "description": "Verify product ID {product} in your device list. Enter the local key, never your account password. Home Assistant stores it in the entry. Only status is requested. Turn off continuous reception before changing credentials.",
+        "data": {
+          "device_id": "Device ID",
+          "host": "Private IPv4 address",
+          "local_key": "Local key",
+          "confirm_profile": "I verified the L6 Pro product ID"
+        }
+      },
+      "maps": {
         "title": "Tuya maps (experimental)",
         "description": "Only for refresh_map and archive selection. Each request uses project quota. Local route display needs no developer project. HA stores credentials. Disable and save to remove them.",
         "data": {
@@ -17,16 +40,27 @@
           "client_id": "Access ID / Client ID",
           "client_secret": "Access Secret / Client Secret"
         }
+      },
+      "reconfigure": {
+        "title": "Settings",
+        "menu_options": {
+          "lan": "LAN connection",
+          "maps": "Tuya maps (experimental)"
+        }
       }
     },
     "abort": {
-      "missing": "Exactly one matching L6 Pro must be loaded in Tuya.",
-      "no_host": "No device address. Refresh Tuya or disable LAN.",
       "single_instance_allowed": "Already configured.",
-      "reconfigure_successful": "Settings saved."
+      "reconfigure_successful": "Settings saved.",
+      "reauth_successful": "LAN access saved.",
+      "setup_required": "Set up LAN first."
     },
     "error": {
-      "credentials": "Enter both project credentials."
+      "credentials": "Enter both project credentials.",
+      "invalid_lan": "Check the ID, private IPv4 address, 16-character key and product confirmation.",
+      "different_device": "This entry belongs to another device.",
+      "conflict": "Disable competing LAN adapters and TinyTuya debug logging.",
+      "cannot_connect": "No compatible status. Check credentials, network and continuous reception."
     }
   },
   "services": {

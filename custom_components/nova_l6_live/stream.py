@@ -15,7 +15,7 @@ from .extras import Observations
 from .history import ACTIVE, CHARGING
 from .l6 import parse
 from .map_reports import describe_packet
-from .model import FIELDS, values
+from .model import FIELDS, matches, values
 from .rooms import Rooms
 from .trace import Trace
 
@@ -276,6 +276,8 @@ class Stream:
                         or not reply["dps"]
                     ):
                         raise InvalidReply("Statusantwort fehlt oder ist ungültig")
+                    if not matches(reply, dev.id):
+                        raise InvalidReply("LAN-Geräteprofil stimmt nicht überein")
                     self.merge(reply["dps"], now)
                     updated = True
                     self.polls += 1

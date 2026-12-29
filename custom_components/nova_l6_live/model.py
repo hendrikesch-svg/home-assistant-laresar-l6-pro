@@ -1,8 +1,10 @@
 """One exact product. Never publish raw Tuya payloads or credentials."""
 
-import base64
 import ipaddress
-import json
+import re
+from dataclasses import dataclass, field
+
+from .l6 import parse
 
 DOMAIN = "nova_l6_live"
 PRIVATE_NETWORKS = tuple(
@@ -24,39 +26,45 @@ FIELDS = {
 MODES = {"standby": "idle", "smart": "cleaning", "chargego": "returning"}
 
 
-def find(hass):
-    matches = []
-    for entry in hass.config_entries.async_entries("tuya"):
-        if entry.state.value != "loaded":
-            continue
-        for dev in entry.runtime_data.manager.device_map.values():
-            if dev.product_id == PRODUCT and dev.category == "sd" and dev.sub is False:
-                matches.append(dev)
-    return matches[0] if len(matches) == 1 else None
+@dataclass(frozen=True)
+class Robot:
+    id: str
+    host: str
+    local_key: str = field(repr=False)
 
 
-def host_for(dev):
+def configured(data):
+    target = data.get("device_id")
+    host = data.get("host")
+    key = data.get("local_key")
+    if not isinstance(target, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", target):
+        return None
+    if not isinstance(key, str) or len(key) != 16 or not key.isascii() or not key.isprintable():
+        return None
+    if not isinstance(host, str):
+        return None
     try:
-        msg = json.loads(base64.b64decode(dev.status["device_info"], validate=True))
-        if msg["infoType"] != 21019 or msg["message"] != "ok":
-            return None
-        ip = ipaddress.IPv4Address(msg["data"]["staIp"])
-        if any(
-            ip in block and ip not in (block.network_address, block.broadcast_address)
-            for block in PRIVATE_NETWORKS
-        ):
-            return str(ip)
-    except (ValueError, TypeError, KeyError, AttributeError):
-        pass
-    return None
+        ip = ipaddress.IPv4Address(host)
+    except ValueError:
+        return None
+    if not any(ip in net and ip not in (net.network_address, net.broadcast_address)
+               for net in PRIVATE_NETWORKS):
+        return None
+    return Robot(target, str(ip), key)
 
 
-def contract(dev):
-    return dev.support_local is True and all(
-        dev.local_strategy.get(n, {}).get("status_code") == name
-        and dev.local_strategy[n].get("value_convert") == "default"
-        for n, name in FIELDS.items()
-    )
+def matches(reply, target):
+    """Check a full status response before accepting a new LAN session."""
+    if not isinstance(reply, dict) or "Err" in reply:
+        return False
+    if any(reply.get(k) not in (None, "", target) for k in ("devId", "gwId")):
+        return False
+    dps = reply.get("dps")
+    return (isinstance(dps, dict)
+            and all(bool(parse(n, dps.get(str(n)))) for n in (105, 106, 122))
+            and type(dps.get("101")) is bool
+            and type(dps.get("102")) is bool
+            and type(dps.get("139")) is bool)
 
 
 def values(data):
