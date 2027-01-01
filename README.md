@@ -118,19 +118,20 @@ Activity on a device timer can go unreported. Avoid overlapping scheduling syste
 
 ### Movement commands tested on hardware
 
-The maintainer installed **1.1.0** and successfully tested all three commands on a **Laresar L6 Pro running firmware 2990**.
+The maintainer tested the following controls on a **Laresar L6 Pro running firmware 2990**. The first three commands were tested with **1.1.0** installed.
 
 | Command | Observed result |
 | --- | --- |
 | Single-room cleaning (`nova_l6_live.clean_room`) | The robot cleaned the selected room. |
 | Spot cleaning (`vacuum.clean_spot`, DP 104) | The robot started spot cleaning at its current position. |
 | Manual driving (hold a direction, DP 111) | The robot moved in the selected direction while the control was held and stopped on release. |
+| Intensive cleaning (Intensivreinigung / Y-Modus, DP 139) | The robot responded to the Y-mode switch in Home Assistant. |
 
 These observations apply to the tested unit and firmware. They do not establish stopping times or behavior during a network failure. Keep the robot in sight and the physical stop within reach when driving.
 
 ### Cleaning modes
 
-**Intensivreinigung (Y-Modus)** is a native switch under Controls. App toggles confirmed the boolean on LAN DP 139. Writes were tested with a simulated device only. Deep cleaning uses DP 142 independently. Upgrades keep the previous sensor hidden for automation compatibility. **Betriebszustand** shows Fernsteuerung for remote driving and Punktreinigung for spot cleaning. During remote driving the standard HA vacuum activity is unknown. Use the operating sensor or the vacuum attributes fernsteuerung and betriebszustand. The return-to-base command remains available during manual driving.
+**Intensivreinigung (Y-Modus)** is a native switch under Controls. App toggles confirmed the boolean on LAN DP 139. Deep cleaning uses DP 142 independently. Upgrades keep the previous sensor hidden for automation compatibility. **Betriebszustand** shows Fernsteuerung for remote driving and Punktreinigung for spot cleaning. During remote driving the standard HA vacuum activity is unknown. Use the operating sensor or the vacuum attributes fernsteuerung and betriebszustand. The return-to-base command remains available during manual driving.
 
 **Fleckenreinigung** requests `vacuum.clean_spot` at the current position via DP 104. It leaves the Y and deep cleaning switches unchanged. Starting from pause may end the previous job.
 
